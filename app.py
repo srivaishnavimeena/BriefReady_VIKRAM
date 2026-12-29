@@ -402,7 +402,7 @@ def home():
     return FileResponse(os.path.join(BASE_DIR, "static", "index.html"))
 
 
-@app.get("/healthz")
+@app.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
     return {"status": "ok"}
 
