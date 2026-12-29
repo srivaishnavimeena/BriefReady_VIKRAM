@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BriefReady: review a client request before you build</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Tamil:wght@400;600&family=Source+Serif+4:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      :root {
+        --ink: #101828;
+        --muted: #475467;
+        --line: #d0d5dd;
+        --paper: #f4f6f8;
+        --blue: #1d3a8a;
+        --ok: #0e7a4b;
+        --warn: #9a5b06;
+        --bad: #b42318;
+      }
+      body {
+        font-family:
+          "IBM Plex Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      .serif {
+        font-family: "Source Serif 4", Georgia, serif;
+      }
+      .sheet {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+      }
+      .btn {
+        background: var(--blue);
+        color: #fff;
+        padding: 0.6rem 1.1rem;
+        border-radius: 4px;
+        font-weight: 600;
+      }
+      .btn:hover {
+        background: #16306f;
+      }
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .btn2 {
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        font-weight: 500;
+        font-size: 0.875rem;
+      }
+      .btn2:hover {
+        border-color: var(--blue);
+      }
+      button:focus-visible,
+      a:focus-visible,
+      textarea:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .chipx {
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 999px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.8125rem;
+      }
+      .chipx:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+      .chip {
+        font-size: 0.75rem;
+        padding: 0.05rem 0.5rem;
+        border-radius: 999px;
+        background: #eef1f5;
+        color: var(--muted);
+      }
+      .r-High {
+        background: #fee4e2;
+        color: var(--bad);
+      }
+      .r-Medium {
+        background: #fef0c7;
+        color: var(--warn);
+      }
+      .r-Low {
+        background: #e3f4ea;
+        color: var(--ok);
+      }
+      .row {
+        border-left: 4px solid var(--line);
+        background: #fff;
+        padding: 0.65rem 0.8rem;
+        border-bottom: 1px solid #eaecf0;
+      }
+      .st-Confirmed {
+        border-left-color: var(--ok);
+      }
+      .st-Unclear {
+        border-left-color: #d98a0b;
+      }
+      .st-Missing {
+        border-left-color: var(--bad);
+      }
+      .qt {
+        text-align: left;
+        font-style: italic;
+        color: var(--ink);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        text-decoration: underline;
+        text-decoration-color: #98a2b3;
+        text-underline-offset: 3px;
+      }
+      .qt:hover {
+        text-decoration-color: var(--blue);
+      }
+      .ok {
+        color: var(--ok);
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+      .warn {
+        color: var(--bad);
+        font-size: 0.8rem;
+      }
+      .gloss {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 0.15rem;
+      }
+      mark.mk {
+        cursor: pointer;
+        border-radius: 2px;
+        padding: 0 1px;
+        color: inherit;
+      }
+      .mk-Confirmed {
+        background: #cff0dc;
+      }
+      .mk-Unclear {
+        background: #fde9b5;
+      }
+      .mk-Missing {
+        background: #eef1f5;
+      }
+      .mk-Vague {
+        background: #dce4fb;
+      }
+      .mk-Conflict {
+        background: #fad4d0;
+      }
+      .mk-Type {
+        background: #e8ddf8;
+      }
+      .mk-Active {
+        background: #ffe066;
+        outline: 2px solid #c79a00;
+      }
+      .pick {
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 0.2rem 0.6rem;
+        border-radius: 4px;
+        font-size: 0.8125rem;
+      }
+      .pick:hover {
+        border-color: var(--blue);
+      }
+      .pick-on-like {
+        background: #cff0dc;
+        border-color: var(--ok);
+      }
+      .pick-on-dislike {
+        background: #fad4d0;
+        border-color: var(--bad);
+      }
+      .pick-on-unsure {
+        background: #eef1f5;
+        border-color: var(--muted);
+      }
+      .opt {
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 0.15rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.8125rem;
+      }
+      .opt-on {
+        background: var(--blue);
+        color: #fff;
+        border-color: var(--blue);
+      }
+      textarea.edit {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 4px;
+        padding: 0.7rem 0.8rem;
+        background: #fff;
+        font-size: 0.875rem;
+        line-height: 1.5;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="max-w-6xl mx-auto px-4 py-8">
+      <header class="mb-6">
+        <h1 class="serif text-4xl font-bold" style="color: var(--blue)">
+          BriefReady
+        </h1>
+        <p class="mt-1 text-lg" style="color: var(--muted)">
+          Paste a client's request. See what is settled, what is not, and what
+          to ask before you start.
+        </p>
+      </header>
+
+      <section class="sheet p-4">
+        <label for="req" class="font-semibold">Client request</label>
+        <p class="text-sm" style="color: var(--muted)">
+          From WhatsApp, email or a call note. English, Tamil, Hindi or a mix
+          all work.
+        </p>
+        <textarea
+          id="req"
+          rows="6"
+          maxlength="4000"
+          class="edit mt-2"
+          placeholder="Paste the client's message here"
+        ></textarea>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <span class="text-sm" style="color: var(--muted)"
+            >Try an example:</span
+          >
+          <span id="examples" class="flex flex-wrap gap-2"></span>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button id="go" class="btn" type="button">Review request</button>
+          <span id="busy" class="text-sm hidden" style="color: var(--muted)"
+            >Reading the request and checking every quote. This takes about 10
+            seconds.</span
+          >
+        </div>
+        <p class="mt-3 text-xs" style="color: var(--muted)">
+          Your text is sent to Google Gemini for analysis and is not stored by
+          BriefReady.
+        </p>
+        <div
+          id="err"
+          class="hidden mt-3 p-3 rounded text-sm"
+          style="background: #fee4e2; color: var(--bad)"
+          role="alert"
+        >
+          <span id="errtxt"></span>
+          <button id="retry" class="underline ml-2" type="button">
+            Try again
+          </button>
+        </div>
+      </section>
+
+      <div id="out" class="hidden mt-8 space-y-6">
+        <section class="grid md:grid-cols-2 gap-4">
+          <div id="ready" class="sheet p-4"></div>
+          <div id="verify" class="sheet p-4"></div>
+        </section>
+
+        <section class="grid lg:grid-cols-5 gap-6 items-start">
+          <div class="lg:col-span-2 lg:sticky lg:top-4">
+            <h2 class="serif text-xl font-semibold mb-2">Original request</h2>
+            <div class="sheet p-4 max-h-[70vh] overflow-auto">
+              <div id="orig" class="whitespace-pre-wrap leading-7"></div>
+            </div>
+            <p class="text-xs mt-2" style="color: var(--muted)">
+              Select any highlighted words, or any quote on the right, to trace
+              it back to the client's message.
+            </p>
+          </div>
+          <div class="lg:col-span-3 space-y-6">
+            <div class="sheet p-4">
+              <div class="flex flex-wrap items-center gap-3">
+                <span class="font-semibold">Project type</span>
+                <select
+                  id="type"
+                  class="border rounded px-2 py-1 bg-white"
+                  style="border-color: var(--line)"
+                >
+                  <option>Education</option>
+                  <option>Finance</option>
+                  <option>E-commerce</option>
+                  <option>Booking</option>
+                  <option>Business website</option>
+                  <option>Other</option>
+                </select>
+                <span
+                  id="typewhy"
+                  class="text-sm"
+                  style="color: var(--muted)"
+                ></span>
+              </div>
+              <p class="text-xs mt-2" style="color: var(--muted)">
+                Detected from the request. Change it if it is wrong; the
+                reference sites follow.
+              </p>
+            </div>
+            <div id="conflicts"></div>
+            <div id="vague"></div>
+            <div id="groups" class="space-y-5"></div>
+          </div>
+        </section>
+
+        <section>
+          <h2 class="serif text-xl font-semibold">
+            Which of these sites feels close to what the client wants?
+          </h2>
+          <p class="text-sm mb-3" style="color: var(--muted)">
+            Ask the client to react. Only the sites picked here go into the
+            brief. They are inspiration, not designs to copy.
+          </p>
+          <div id="refs" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </section>
+
+        <section class="grid lg:grid-cols-2 gap-6">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="serif text-xl font-semibold">Draft brief</h2>
+              <div class="flex gap-2">
+                <button id="rebuildBrief" class="btn2" type="button">
+                  Rebuild brief
+                </button>
+                <button id="copyBrief" class="btn2" type="button">
+                  Copy brief
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="brief"
+              rows="22"
+              class="edit"
+              aria-label="Draft brief, editable"
+            ></textarea>
+            <p id="briefNote" class="text-xs mt-1" style="color: var(--muted)">
+              Built only from what the client confirmed. Everything else says To
+              be confirmed. You can edit this text.
+            </p>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="serif text-xl font-semibold">
+                Questions for the client
+              </h2>
+              <div class="flex gap-2">
+                <button id="copyQs" class="btn2" type="button">
+                  Copy questions
+                </button>
+                <a
+                  id="wa"
+                  class="btn2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  href="#"
+                  >Open in WhatsApp</a
+                >
+              </div>
+            </div>
+            <textarea
+              id="qs"
+              rows="22"
+              class="edit"
+              aria-label="Questions for the client, editable"
+            ></textarea>
+            <div class="flex flex-wrap items-center gap-3 mt-1">
+              <p class="text-xs" style="color: var(--muted)">
+                Ranked by risk, short, with tap-friendly options. You can edit
+                this text.
+              </p>
+              <button id="more" class="btn2 hidden" type="button"></button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const EXAMPLES = [
+        [
+          "Vague e-commerce",
+          "Hi, I run a small saree shop in Coimbatore and want a modern website to sell online. It should look premium but simple. I need it quickly and my budget is not big. Payment should be easy for customers.",
+        ],
+        [
+          "Tamil and English",
+          "அண்ணா, எனக்கு ஒரு சின்ன கடைக்கு website வேணும். Online-ல sell பண்ணணும். ASAP வேணும், budget கம்மிதான்.",
+        ],
+        [
+          "Conflicting request",
+          "Need a fully custom booking website with admin dashboard, mobile app and online payments in 3 days. Budget is only 5000 rupees. It must be modern and very fast.",
+        ],
+        [
+          "College portal",
+          "Build a student portal for our college where students can see marks and attendance. Teachers upload marks. Students need to log in. We want to launch before the next semester starts on 5 January.",
+        ],
+        ["Four words", "make me a website"],
+      ];
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      let S = {};
+
+      $("examples").innerHTML = EXAMPLES.map(
+        (e, i) =>
+          `<button type="button" class="chipx" data-ex="${i}">${esc(e[0])}</button>`,
+      ).join("");
+
+      function setBusy(b) {
+        $("go").disabled = b;
+        $("go").textContent = b ? "Reviewing" : "Review request";
+        $("busy").classList.toggle("hidden", !b);
+      }
+      function showError(m) {
+        $("errtxt").textContent = m;
+        $("err").classList.remove("hidden");
+      }
+
+      async function run() {
+        const text = $("req").value;
+        $("err").classList.add("hidden");
+        if (!text.trim()) {
+          showError("Paste a client request first.");
+          return;
+        }
+        setBusy(true);
+        const ctl = new AbortController(),
+          timer = setTimeout(() => ctl.abort(), 90000);
+        try {
+          const res = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+            signal: ctl.signal,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok)
+            throw new Error(
+              typeof data.detail === "string"
+                ? data.detail
+                : "Something went wrong. Try again.",
+            );
+          S = {
+            result: data,
+            active: null,
+            refs: {},
+            vague: {},
+            type: data.app_type,
+            edited: false,
+            more: false,
+          };
+          renderAll();
+          $("out").classList.remove("hidden");
+          $("out").scrollIntoView({ behavior: "smooth" });
+        } catch (e) {
+          showError(
+            e.name === "AbortError"
+              ? "The review took too long. Try again."
+              : e.message,
+          );
+        } finally {
+          clearTimeout(timer);
+          setBusy(false);
+        }
+      }
+
+      function renderReady() {
+        const r = S.result.readiness,
+          st = S.result.stats;
+        const col = {
+          "Do not start": "var(--bad)",
+          "Ask first": "var(--warn)",
+          "Safe to start": "var(--ok)",
+        }[r.label];
+        const why = {
+          "Do not start":
+            "Too many key decisions are open. Send the questions before any work begins.",
+          "Ask first":
+            "Some high-risk decisions are still open. Ask before you commit to a plan.",
+          "Safe to start":
+            "The main decisions are settled. Confirm the small gaps as you go.",
+        }[r.label];
+        $("ready").innerHTML =
+          `<div class="text-sm" style="color:var(--muted)">Readiness</div>
+    <div class="serif text-3xl font-bold" style="color:${col}">${esc(r.label)}</div>
+    <p class="text-sm mt-1">${esc(why)}</p>
+    <p class="text-sm mt-2" style="color:var(--muted)">${r.settled} of ${r.total} decisions confirmed. ${r.high_open} high-risk ${r.high_open === 1 ? "item" : "items"} still open.</p>`;
+        const toast = st.fallback
+          ? `<p class="text-xs mt-2 p-2 rounded" style="background:#FEF0C7;color:var(--warn)">The main AI model was busy, so the backup model answered.</p>`
+          : "";
+        $("verify").innerHTML =
+          `<div class="text-sm" style="color:var(--muted)">Quote check</div>
+    <div class="serif text-3xl font-bold" style="color:var(--ok)">${st.quotes_verified} of ${st.quotes_total}</div>
+    <p class="text-sm mt-1">quotes were found word for word in the client's request.</p>
+    <p class="text-sm mt-2" style="color:var(--muted)">${st.downgraded} ${st.downgraded === 1 ? "item" : "items"} downgraded to Missing because the quote could not be verified. ${st.retried ? `The AI was asked again once after ${st.caught_first_pass} failed ${st.caught_first_pass === 1 ? "quote" : "quotes"}.` : "No retry was needed."}</p>
+    <p class="text-xs mt-1" style="color:var(--muted)">Model: ${esc(st.model)}. Language detected: ${esc(S.result.language)}.</p>${toast}`;
+      }
+
+      function renderOriginal() {
+        const r = S.result,
+          t = r.text;
+        let sp = [];
+        r.items.forEach(
+          (i) => i.span && sp.push({ s: i.span[0], e: i.span[1], k: i.status }),
+        );
+        r.vague_terms.forEach((v) =>
+          sp.push({ s: v.span[0], e: v.span[1], k: "Vague" }),
+        );
+        r.conflicts.forEach((c) => {
+          sp.push({ s: c.span_a[0], e: c.span_a[1], k: "Conflict" });
+          sp.push({ s: c.span_b[0], e: c.span_b[1], k: "Conflict" });
+        });
+        if (r.app_type_span)
+          sp.push({ s: r.app_type_span[0], e: r.app_type_span[1], k: "Type" });
+        const a = S.active;
+        if (a) {
+          sp = sp.filter((x) => x.e <= a[0] || x.s >= a[1]);
+          sp.push({ s: a[0], e: a[1], k: "Active" });
+        }
+        sp.sort((x, y) => x.s - y.s || y.e - x.e);
+        let html = "",
+          pos = 0;
+        for (const x of sp) {
+          if (x.s < pos) continue;
+          html += esc(t.slice(pos, x.s));
+          html += `<mark class="mk mk-${x.k}" data-s="${x.s}" data-e="${x.e}"${x.k === "Active" ? ' id="activeMark"' : ""}>${esc(t.slice(x.s, x.e))}</mark>`;
+          pos = x.e;
+        }
+        $("orig").innerHTML = html + esc(t.slice(pos));
+        const m = $("activeMark");
+        if (m) m.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+
+      const chip = (txt, cls = "") =>
+        `<span class="chip ${cls}">${esc(txt)}</span>`;
+
+      function itemRow(i) {
+        let q = "";
+        if (i.span)
+          q = `<button type="button" class="qt" data-s="${i.span[0]}" data-e="${i.span[1]}">“${esc(i.quote)}”</button> <span class="ok">&#10003; quote verified</span>`;
+        else if (i.downgraded)
+          q = `<span class="warn">The AI quoted words the client never wrote, so this is treated as Missing.</span>`;
+        const g = i.gloss_en
+          ? `<div class="gloss">In English: ${esc(i.gloss_en)}</div>`
+          : "";
+        return `<li class="row st-${i.status}"><div class="flex flex-wrap gap-1 mb-1">${chip(i.area)}${chip(i.risk + " risk", "r-" + i.risk)}${chip(i.root_cause)}</div>
+    <div class="font-medium">${esc(i.point)}</div><div class="text-sm mt-1">${q}</div>${g}</li>`;
+      }
+
+      function renderReview() {
+        const r = S.result;
+        $("type").value = S.type;
+        $("typewhy").innerHTML =
+          r.app_type_quote && S.type === r.app_type
+            ? `Based on <button type="button" class="qt" data-s="${r.app_type_span[0]}" data-e="${r.app_type_span[1]}">“${esc(r.app_type_quote)}”</button>`
+            : S.type === r.app_type
+              ? "The client did not say this directly, so please confirm it."
+              : "Changed by you.";
+        $("conflicts").innerHTML = r.conflicts.length
+          ? `<div class="sheet p-4" style="border-color:#F1AAA3"><h2 class="serif text-xl font-semibold mb-2">Conflicts to settle</h2>` +
+            r.conflicts
+              .map(
+                (
+                  c,
+                ) => `<div class="mb-2"><button type="button" class="qt" data-s="${c.span_a[0]}" data-e="${c.span_a[1]}">“${esc(c.quote_a)}”</button> and
+      <button type="button" class="qt" data-s="${c.span_b[0]}" data-e="${c.span_b[1]}">“${esc(c.quote_b)}”</button>
+      <div class="text-sm" style="color:var(--muted)">${esc(c.issue)}</div></div>`,
+              )
+              .join("") +
+            `</div>`
+          : "";
+        $("vague").innerHTML = r.vague_terms.length
+          ? `<div class="sheet p-4"><h2 class="serif text-xl font-semibold">Vague words</h2>
+    <p class="text-sm mb-2" style="color:var(--muted)">Tap what the client means. It goes into the brief as clarified by the client.</p>` +
+            r.vague_terms
+              .map(
+                (
+                  v,
+                ) => `<div class="mb-3"><button type="button" class="qt" data-s="${v.span[0]}" data-e="${v.span[1]}">“${esc(v.term)}”</button>
+      <span class="text-sm" style="color:var(--muted)"> ${esc(v.why)}</span>
+      <div class="flex flex-wrap gap-2 mt-1">${v.options
+        .concat(["Not sure"])
+        .map(
+          (o) =>
+            `<button type="button" class="opt ${S.vague[v.term] === o ? "opt-on" : ""}" data-vt="${esc(v.term)}" data-vo="${esc(o)}">${esc(o)}</button>`,
+        )
+        .join("")}</div></div>`,
+              )
+              .join("") +
+            `</div>`
+          : "";
+        const g = (st, title, help) => {
+          const list = r.items.filter((i) => i.status === st);
+          return list.length
+            ? `<div><h2 class="serif text-xl font-semibold">${title} (${list.length})</h2><p class="text-sm mb-2" style="color:var(--muted)">${help}</p><ul class="sheet">${list.map(itemRow).join("")}</ul></div>`
+            : "";
+        };
+        $("groups").innerHTML =
+          g("Confirmed", "Confirmed", "The client stated these clearly.") +
+          g(
+            "Unclear",
+            "Unclear",
+            "The client mentioned these, but the wording can be read more than one way.",
+          ) +
+          g(
+            "Missing",
+            "Missing",
+            "Important decisions the request does not mention yet.",
+          );
+      }
+
+      function renderRefs() {
+        const list = S.result.references_by_type[S.type] || S.result.references;
+        $("refs").innerHTML = list
+          .map((r) => {
+            const v = S.refs[r.name];
+            const b = (k, l) =>
+              `<button type="button" class="pick ${v === k ? "pick-on-" + k : ""}" data-ref="${esc(r.name)}" data-v="${k}">${l}</button>`;
+            return `<div class="sheet p-3"><a class="font-semibold underline" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.name)}</a>
+      <p class="text-sm my-1" style="color:var(--muted)">${esc(r.note)}</p>
+      <div class="flex flex-wrap gap-2">${b("like", "Like")}${b("dislike", "Not like")}${b("unsure", "Not sure")}</div></div>`;
+          })
+          .join("");
+      }
+
+      function buildBrief() {
+        const r = S.result,
+          one = (s) => s.replace(/\s+/g, " ").trim(),
+          L = [];
+        L.push("PROJECT BRIEF (draft)", "");
+        L.push('Original request: "' + one(r.text) + '"');
+        L.push(
+          "Project type: " +
+            S.type +
+            (S.type === r.app_type && r.app_type_quote
+              ? ' (client wrote: "' + r.app_type_quote + '")'
+              : " (to be confirmed with the client)"),
+        );
+        const by = (s) => r.items.filter((i) => i.status === s);
+        L.push("", "CONFIRMED (stated by the client)");
+        by("Confirmed").forEach((i) =>
+          L.push(
+            "- " +
+              i.area +
+              ": " +
+              i.point +
+              ' (client wrote: "' +
+              i.quote +
+              '")',
+          ),
+        );
+        if (!by("Confirmed").length)
+          L.push("- Nothing is fully confirmed yet.");
+        L.push("", "UNCLEAR (needs the client's answer)");
+        by("Unclear").forEach((i) =>
+          L.push(
+            "- " +
+              i.area +
+              ": " +
+              i.point +
+              ' (client wrote: "' +
+              i.quote +
+              '") - To be confirmed',
+          ),
+        );
+        if (!by("Unclear").length) L.push("- None.");
+        L.push("", "MISSING (not mentioned yet)");
+        by("Missing").forEach((i) =>
+          L.push("- " + i.area + ": " + i.point + " - To be confirmed"),
+        );
+        if (!by("Missing").length) L.push("- None.");
+        const cl = Object.entries(S.vague).filter(
+          ([, o]) => o && o !== "Not sure",
+        );
+        if (cl.length) {
+          L.push("", "CLARIFIED BY THE CLIENT");
+          cl.forEach(([t, o]) => L.push('- "' + t + '" means: ' + o));
+        }
+        if (r.conflicts.length) {
+          L.push("", "CONFLICTS TO RESOLVE");
+          r.conflicts.forEach((c) =>
+            L.push('- "' + c.quote_a + '" vs "' + c.quote_b + '": ' + c.issue),
+          );
+        }
+        const names = Object.keys(S.refs),
+          liked = names.filter((n) => S.refs[n] === "like"),
+          dis = names.filter((n) => S.refs[n] === "dislike");
+        if (liked.length || dis.length) {
+          L.push(
+            "",
+            "REFERENCE SITES (chosen by the client, for inspiration only)",
+          );
+          if (liked.length) L.push("- Likes: " + liked.join(", "));
+          if (dis.length) L.push("- Does not like: " + dis.join(", "));
+        }
+        L.push("", "DELIVERABLES CHECKLIST");
+        r.items.forEach((i) =>
+          L.push(
+            (i.status === "Confirmed" ? "[x] " : "[ ] ") +
+              i.area +
+              ": " +
+              i.point +
+              (i.status === "Confirmed" ? "" : " - To be confirmed"),
+          ),
+        );
+        return L.join("\n");
+      }
+
+      function buildQs() {
+        const r = S.result;
+        let list = r.questions.slice();
+        if (S.more) list = list.concat(r.more_questions);
+        if (!list.length)
+          return "No open questions. Everything needed is confirmed.";
+        return list
+          .map((q, n) => {
+            let s = n + 1 + ". " + q.question;
+            if (q.question_local) s += "\n   " + q.question_local;
+            s +=
+              "\n   " +
+              q.options
+                .concat(["Not sure"])
+                .map((o, k) => String.fromCharCode(97 + k) + ") " + o)
+                .join("   ");
+            return s;
+          })
+          .join("\n\n");
+      }
+
+      function renderBrief(force) {
+        if (force || !S.edited) {
+          $("brief").value = buildBrief();
+          S.edited = false;
+          $("briefNote").textContent =
+            "Built only from what the client confirmed. Everything else says To be confirmed. You can edit this text.";
+        } else
+          $("briefNote").textContent =
+            "You edited this brief. Select Rebuild brief to include new picks or answers.";
+      }
+      function renderQs() {
+        $("qs").value = buildQs();
+        updateWa();
+        const n = S.result.more_questions.length;
+        $("more").classList.toggle("hidden", !n);
+        $("more").textContent = S.more
+          ? "Show top questions only"
+          : "Add " + n + " more " + (n === 1 ? "question" : "questions");
+      }
+      function updateWa() {
+        $("wa").href =
+          "https://wa.me/?text=" +
+          encodeURIComponent(
+            "Hi! A few quick questions before we start:\n\n" +
+              $("qs").value +
+              "\n\nThanks!",
+          );
+      }
+      function renderAll() {
+        renderReady();
+        renderOriginal();
+        renderReview();
+        renderRefs();
+        renderBrief(true);
+        renderQs();
+      }
+
+      async function copyText(text, btn) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const t = document.createElement("textarea");
+          t.value = text;
+          document.body.appendChild(t);
+          t.select();
+          document.execCommand("copy");
+          t.remove();
+        }
+        const old = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => (btn.textContent = old), 1500);
+      }
+
+      document.addEventListener("click", (e) => {
+        const ex = e.target.closest("[data-ex]");
+        if (ex) {
+          $("req").value = EXAMPLES[+ex.dataset.ex][1];
+          run();
+          return;
+        }
+        const vt = e.target.closest("[data-vt]");
+        if (vt) {
+          const t = vt.dataset.vt,
+            o = vt.dataset.vo;
+          S.vague[t] = S.vague[t] === o ? "" : o;
+          renderReview();
+          renderBrief();
+          return;
+        }
+        const rf = e.target.closest("[data-ref]");
+        if (rf) {
+          const n = rf.dataset.ref,
+            v = rf.dataset.v;
+          if (S.refs[n] === v) delete S.refs[n];
+          else S.refs[n] = v;
+          renderRefs();
+          renderBrief();
+          return;
+        }
+        const sp = e.target.closest("[data-s]");
+        if (sp && S.result) {
+          S.active = [+sp.dataset.s, +sp.dataset.e];
+          renderOriginal();
+        }
+      });
+      $("go").onclick = run;
+      $("retry").onclick = run;
+      $("type").onchange = (e) => {
+        S.type = e.target.value;
+        renderReview();
+        renderRefs();
+        renderBrief();
+      };
+      $("brief").oninput = () => {
+        S.edited = true;
+        renderBrief();
+      };
+      $("qs").oninput = updateWa;
+      $("rebuildBrief").onclick = () => renderBrief(true);
+      $("copyBrief").onclick = (e) => copyText($("brief").value, e.target);
+      $("copyQs").onclick = (e) => copyText($("qs").value, e.target);
+      $("more").onclick = () => {
+        S.more = !S.more;
+        renderQs();
+      };
+    </script>
+  </body>
+</html>
